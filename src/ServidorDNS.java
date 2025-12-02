@@ -1,0 +1,92 @@
+import java.io.*;
+import java.net.*;
+import java.util.HashMap;
+
+public class ServidorDNS {
+
+    // dominio -> ip
+    private static HashMap<String, String> registros = new HashMap<>();
+
+    public static void main(String[] args) {
+
+        cargarFichero("fichero.txt");
+
+        int puerto = 5000;
+
+        try (ServerSocket server = new ServerSocket(puerto)) {
+            System.out.println("Servidor DNS Fase 1 escuchando en " + puerto);
+
+            Socket cliente = server.accept();
+            System.out.println("Cliente conectado.");
+
+            BufferedReader entrada = new BufferedReader(new InputStreamReader(cliente.getInputStream()));
+            PrintWriter salida = new PrintWriter(cliente.getOutputStream(), true);
+
+            String linea;
+            while ((linea = entrada.readLine()) != null) {
+                if (linea.equalsIgnoreCase("exit")) {
+                    salida.println("200 Adios mirrey");
+                    break;
+                }
+
+                String[] partes = linea.split(" ");
+
+                if (partes.length != 3) {
+                    salida.println("400 Bad Request");
+                    continue;
+                }
+
+                String comando = partes[0];
+                String tipo = partes[1];
+                String dominio = partes[2];
+
+                if (!comando.equalsIgnoreCase("LOOKUP")) {
+                    salida.println("400 Bad Request");
+                    continue;
+                }
+
+                if (!tipo.equalsIgnoreCase("A")) {
+                    salida.println("400 Bad Request");
+                    continue;
+                }
+
+                if (registros.containsKey(dominio)) {
+                    String ip = registros.get(dominio);
+                    salida.println("200 " + ip);
+                } else {
+                    salida.println("404 Not Found");
+                }
+            }
+            cliente.close();
+            System.out.println("Conexión cerrada.");
+
+        } catch (IOException e) {
+            System.out.println("Error servidor: " + e.getMessage());
+        }
+    }
+
+    private static void cargarFichero(String ruta) {
+        try (BufferedReader br = new BufferedReader(new FileReader(ruta))) {
+
+            String linea;
+            while ((linea = br.readLine()) != null) {
+                String[] partes = linea.split(" ");
+
+                if (partes.length == 3) {
+                    String dominio = partes[0];
+                    String tipo = partes[1];
+                    String ip = partes[2];
+
+                    if (tipo.equalsIgnoreCase("A")) {
+                        registros.put(dominio, ip);
+                    }
+                }
+            }
+
+            System.out.println("Registros cargados correctamente.");
+
+        } catch (Exception e) {
+            System.out.println("Error cargando fichero: " + e.getMessage());
+        }
+    }
+}
