@@ -29,6 +29,20 @@ public class ServidorDNS {
                     break;
                 }
 
+                if (linea.equalsIgnoreCase("LIST")) {
+                    salida.println("150 Inicio listado");
+                    try (BufferedReader br = new BufferedReader(new FileReader("fichero.txt"))) {
+                        String l;
+                        while ((l = br.readLine()) != null) {
+                            salida.println(l);
+                        }
+                    } catch (IOException e) {
+                        salida.println("500 Error leyendo fichero");
+                    }
+                    salida.println("226 Fin listado");
+                    continue;
+                }
+
                 String[] partes = linea.split(" ");
 
                 if (partes.length != 3) {
