@@ -1,11 +1,12 @@
 import java.io.*;
 import java.net.*;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 public class ServidorDNS {
 
-    // dominio -> ip
-    private static HashMap<String, String> registros = new HashMap<>();
+    private static HashMap<String, List<Registro>> registros = new HashMap<>();
 
     public static void main(String[] args) {
 
@@ -59,17 +60,40 @@ public class ServidorDNS {
                     continue;
                 }
 
-                if (!tipo.equalsIgnoreCase("A")) {
-                    salida.println("400 Bad Request");
+                List<Registro> lista = registros.get(dominio);
+
+                if (lista == null) {
+                    salida.println("404 Not Found");
                     continue;
                 }
 
-                if (registros.containsKey(dominio)) {
-                    String ip = registros.get(dominio);
-                    salida.println("200 " + ip);
-                } else {
+                boolean encontrado = false;
+
+                for (Registro r : lista) {
+                    if (r.getTipo().equalsIgnoreCase(tipo)) {
+                        salida.println("200 " + r.getValor());
+                        encontrado = true;
+                    }
+                }
+
+                if (!encontrado) {
                     salida.println("404 Not Found");
                 }
+
+
+
+
+//                if (!tipo.equalsIgnoreCase("A")) {
+//                    salida.println("400 Bad Request");
+//                    continue;
+//                }
+//
+//                if (registros.containsKey(dominio)) {
+//                    String ip = registros.get(dominio);
+//                    salida.println("200 " + ip);
+//                } else {
+//                    salida.println("404 Not Found");
+//                }
             }
             cliente.close();
             System.out.println("Conexión cerrada.");
@@ -91,9 +115,10 @@ public class ServidorDNS {
                     String tipo = partes[1];
                     String ip = partes[2];
 
-                    if (tipo.equalsIgnoreCase("A")) {
-                        registros.put(dominio, ip);
+                    if (!registros.containsKey(dominio)) {
+                        registros.put(dominio, new ArrayList<>());
                     }
+                    registros.get(dominio).add(new Registro(tipo, ip));
                 }
             }
 
